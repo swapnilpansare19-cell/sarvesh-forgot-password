@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="mr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SARVESH Solar Industries | Forgot Password</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, "Noto Sans Devanagari", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 22px; background: #f2f5fa; color: #172033; }
+    main { width: 100%; max-width: 460px; background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 28px; box-shadow: 0 14px 40px rgba(20,35,60,.08); }
+    .brand { font-size: 24px; font-weight: 750; letter-spacing: -.4px; margin: 0 0 7px; }
+    .sub { margin: 0 0 24px; color: #64748b; line-height: 1.5; }
+    label { display: block; margin: 16px 0 8px; font-size: 14px; font-weight: 650; }
+    input { width: 100%; padding: 14px; border: 1px solid #cbd5e1; border-radius: 11px; font-size: 16px; }
+    input:focus { outline: 3px solid #dbeafe; border-color: #2563eb; }
+    button { width: 100%; margin-top: 20px; padding: 14px; border: 0; border-radius: 11px; background: #123b66; color: white; font-size: 16px; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: wait; }
+    #status { margin-top: 17px; padding: 13px; border-radius: 11px; font-size: 14px; line-height: 1.55; display: none; white-space: pre-wrap; }
+    #status.info { display: block; background: #eff6ff; color: #1e40af; }
+    #status.error { display: block; background: #fef2f2; color: #991b1b; }
+    #status.success { display: block; background: #ecfdf5; color: #065f46; }
+    .hint { margin: 17px 0 0; color: #64748b; font-size: 12px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 class="brand">SARVESH Solar Industries</h1>
+    <p class="sub">पासवर्ड विसरलात? · Forgot your password?</p>
+
+    <form id="forgotForm">
+      <label for="email">ईमेल पत्ता / Employee email</label>
+      <input id="email" type="email" autocomplete="email" inputmode="email"
+             placeholder="name@example.com" required maxlength="254">
+      <button id="submitBtn" type="submit">Reset link पाठवा / Send reset link</button>
+    </form>
+
+    <div id="status" role="status" aria-live="polite"></div>
+    <p class="hint">
+      तुमच्या ईमेलवर reset link पाठवण्याची विनंती केली जाईल. सुरक्षा कारणास्तव
+      ईमेल खाते अस्तित्वात आहे की नाही हे पेज दाखवणार नाही.
+      <br>
+      A reset link will be requested for this address. For security, this page
+      will not reveal whether the account exists. Link उघडताना हाच browser वापरा.
+    </p>
+  </main>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+    const SUPABASE_URL = "https://sicctlobxuswekeiqjqi.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_PiPIwqS8woA4WVPHrNLhBQ_mtlopr6B";
+    const RESET_REDIRECT_URL = "https://sarvesh-password-reset.vercel.app/";
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: {
+        flowType: "implicit",
+        detectSessionInUrl: true,
+        persistSession: true,
+        autoRefreshToken: true
+      }
+    });
+
+    const form = document.getElementById("forgotForm");
+    const emailInput = document.getElementById("email");
+    const button = document.getElementById("submitBtn");
+    const statusBox = document.getElementById("status");
+
+    function showStatus(message, type = "info") {
+      statusBox.textContent = message;
+      statusBox.className = type;
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const email = emailInput.value.trim().toLowerCase();
+      if (!email) {
+        showStatus("कृपया ईमेल पत्ता भरा. / Please enter your email address.", "error");
+        return;
+      }
+
+      button.disabled = true;
+      showStatus("Reset link पाठवत आहे… / Requesting reset link…");
+      try {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: RESET_REDIRECT_URL
+        });
+        if (error) throw error;
+
+        showStatus(
+          "जर या ईमेलसाठी खाते उपलब्ध असेल, तर reset link पाठवली जाईल. Inbox आणि Spam तपासा. ईमेलमधील लिंक थेट याच browser मध्ये उघडा.\n\nIf an account is registered with this email, a reset link will be sent. Check Inbox and Spam, then open the email link directly in this browser.",
+          "success"
+        );
+        form.reset();
+      } catch (err) {
+        showStatus(
+          "Reset link request अयशस्वी. थोड्या वेळाने पुन्हा प्रयत्न करा.\nRequest failed: " + (err?.message || "Unknown error"),
+          "error"
+        );
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
